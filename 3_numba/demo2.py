@@ -25,6 +25,9 @@ src3  = n * np.array([128, 128], dtype=np.int32)
 
 trgt = n * np.array([125, 61], dtype=np.int32)
 
+# Warm-up run with one iteration, so that the compilation time is not measured
+terrain_value_iteration(cost_mat.copy(), trgt, 1, 0)
+
 start = time.time()
 descendantX_arr, descendantY_arr = terrain_value_iteration(cost_mat, trgt, MAX_HORIZONS, SHOW_INFO)
 end = time.time()

@@ -2,6 +2,9 @@
 # Universitas Telkom
 # March, 2025
 
+from pathlib import Path
+
+import matplotlib.pyplot as plt
 import numpy as np
 
 
@@ -90,14 +93,61 @@ def draw_map(M):
 
 
 ###############################################################################
+# Draw the policy as a picture. The arrows are shapes, not characters, so the
+# result does not depend on the font of the terminal.
+#  dark square   : obstacle
+#  yellow square : trapped, there is no route to the target
+#  red square    : target
+###############################################################################
+def draw_policy(Uxstar, Uystar, obstacle, tgt):
+    nr, nc = obstacle.shape
+    trapped = (Uxstar == 0) & (Uystar == 0) & ~obstacle
+    trapped[tgt[0], tgt[1]] = False
+
+    # Colors of the squares (red, green, blue)
+    img = np.ones([nr, nc, 3])
+    img[obstacle] = [0.2, 0.2, 0.2]
+    img[trapped] = [1.0, 0.85, 0.3]
+    img[tgt[0], tgt[1]] = [0.85, 0.15, 0.15]
+
+    fig, ax = plt.subplots(figsize=(0.24 * nc, 0.24 * nr))
+    ax.imshow(img)
+
+    # One arrow for every cell that has a best move
+    row, col = np.nonzero((Uxstar != 0) | (Uystar != 0))
+    right = Uxstar[row, col]
+    down = Uystar[row, col]
+    length = 0.75 / np.sqrt(right**2 + down**2) # diagonal arrows get the same length
+    ax.quiver(col, row, length * right, length * down, color='tab:blue',
+              angles='xy', scale_units='xy', scale=1, pivot='mid',
+              units='xy', width=0.11, headwidth=4, headlength=4, headaxislength=3.5)
+
+    ax.set_xticks(np.arange(-0.5, nc), [])
+    ax.set_yticks(np.arange(-0.5, nr), [])
+    ax.grid(color='0.85', linewidth=0.5)
+    ax.tick_params(length=0)
+
+    fn = Path(__file__).resolve().parent / 'policy.png'
+    fig.savefig(fn, dpi=100, bbox_inches='tight')
+    print('\nPicture saved in', fn)
+    plt.show()
+
+
+###############################################################################
 # Main function
 # Create a map (50 x 50) with 500 obstacles
 ###############################################################################
 print("Generating map and obstacles:")
 N = 50 
-J = create_map(N, N, 500) # Cost matrix of vvalue functions
-draw_map(J)
+M = create_map(N, N, 500) # Map: 0 is a free cell, INF is an obstacle
+draw_map(M)
 print("\n")
+
+# Obstacle flag: True for an obstacle. This never changes.
+obstacle = (M == INF)
+
+# Cost matrix of value functions. INF means: no route to the target is known yet.
+J = np.full([N, N], INF, dtype=np.int32)
 
 # Policy matrix
 Uxstar = np.zeros([N, N])
@@ -118,7 +168,7 @@ for k  in range(max_iters):
     J_ = J.copy()
     for x in X:
         for y in Y:
-            if J[x, y] == INF or J[x, y] < 0:
+            if obstacle[x, y] or J[x, y] < 0: # skip obstacles and the target
                 continue
 
             cost = INF
@@ -157,5 +207,4 @@ for i in range(N):
         c = c + '\t' + print_arrow(Uxstar[i,j], Uystar[i,j])
     print(c.expandtabs(2))
 
-
-
+draw_policy(Uxstar, Uystar, obstacle, tgt)
