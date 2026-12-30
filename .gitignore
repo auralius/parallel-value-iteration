@@ -1,6 +1,8 @@
 build/
 __pycache__/
+solutions/
+labs/lab*/*.png
+0_fundamental/policy.png
 *.pyd
 *.c
 *.so
-
