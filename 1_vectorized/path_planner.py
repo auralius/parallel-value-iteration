@@ -7,9 +7,6 @@ def terrain_value_iteration(terrain_mtx, target, max_horizon, append=1):
     nY = terrain_mtx.shape[1]
     nXY = nX*nY
 
-    # A very small number
-    EPSILON = 1E-6
-
     XMIN = 0
     XMAX = nX - 1
     YMIN = 0
@@ -28,7 +25,6 @@ def terrain_value_iteration(terrain_mtx, target, max_horizon, append=1):
     
     print('value iteration is running...\n')
     
-    past_error = 1e20
     error = 0.0
 
     x = np.arange(0, nX, dtype=np.int32)
@@ -65,10 +61,10 @@ def terrain_value_iteration(terrain_mtx, target, max_horizon, append=1):
         if append == 1:
             print('episode: ', k, 'error: ', error)
         
-        if (past_error - error) < EPSILON:
+        # Stop only when no cell has changed. An error that merely stays the same
+        # is not enough: some costs may still be rising by 1 in every iteration.
+        if error == 0:
             print('Converged!')
             break
- 
-        past_error = error
 
     return descendentX, descendentY

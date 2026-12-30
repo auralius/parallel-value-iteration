@@ -67,9 +67,7 @@ class MPVI:
     def run(self, ncpu=None):
         print('value iteration is running...\n')
         
-        past_error = 1e20
         error = 0.0
-        EPSILON = 1E-6
 
         if ncpu == None:
             ncpu = cpu_count()
@@ -89,11 +87,12 @@ class MPVI:
                 if self._append == 1:
                     print('episode: ', k, ', error: ', error)
                 
-                if (past_error - error) < EPSILON:
+                # Stop only when no cell has changed. An error that merely stays the same
+                # is not enough: some costs may still be rising by 1 in every iteration.
+                if error == 0:
                     print('Converged!')
                     break
-        
-                past_error = error
+
                 self._J = np.array(J, order='C', copy=True)
 
         return descendentX, descendentY

@@ -28,9 +28,6 @@ def terrain_value_iteration(np.ndarray [np.int32_t, ndim=2] terrain_mtx, np.ndar
     cdef int nY = terrain_mtx.shape[1]
     cdef int nXY = nX*nY
     
-    # A very small number
-    cdef double EPSILON = 1E-10
-
     cdef int XMIN = 0
     cdef int XMAX = nX - 1
     cdef int YMIN = 0
@@ -51,7 +48,6 @@ def terrain_value_iteration(np.ndarray [np.int32_t, ndim=2] terrain_mtx, np.ndar
     cdef np.ndarray [np.int32_t, ndim=2] descendentX = np.zeros((nX, nY), dtype=np.int32)
     cdef np.ndarray [np.int32_t, ndim=2] descendentY = np.zeros((nX, nY), dtype=np.int32)
 
-    cdef float past_error = 1e20
     cdef float error = 0.0
 
     cdef int Jplus1, Jplus1_ 
@@ -107,11 +103,11 @@ def terrain_value_iteration(np.ndarray [np.int32_t, ndim=2] terrain_mtx, np.ndar
         if append == 1:
             print("episode: ", k, "error: ", error)
         
-        if (abs(past_error - error)) < EPSILON:
-            print('Converged!', past_error - error)
+        # Stop only when no cell has changed. An error that merely stays the same
+        # is not enough: some costs may still be rising by 1 in every iteration.
+        if error == 0:
+            print('Converged!')
             break
- 
-        past_error = error
 
     return descendentX, descendentY
 

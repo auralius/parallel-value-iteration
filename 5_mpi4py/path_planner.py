@@ -65,9 +65,7 @@ class MPIVI:
     def run(self, comm, rank, size):
         print('Rank: ', rank, ' value iteration is running...')
         
-        past_error = 1e20
         error = 0.0
-        EPSILON = 1E-6
 
         # create partition based on the number of available cpu counts
         nX = self._terrain_mtx.shape[0]
@@ -89,11 +87,12 @@ class MPIVI:
             if (self._append == 1 and rank == 0):
                 print('rank: ', rank, 'episode: ', k, ', error: ', error)
             
-            if (past_error - error) < EPSILON:
-                print('Rank: ', rank, ' has onverged!')
+            # Stop only when no cell has changed. An error that merely stays the same
+            # is not enough: some costs may still be rising by 1 in every iteration.
+            if error == 0:
+                print('Rank: ', rank, ' has converged!')
                 break
-    
-            past_error = error
+
             self._J = np.array(J, order='C', copy=True)
 
         return descendentX, descendentY
