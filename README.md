@@ -1,69 +1,92 @@
-# Labs: parallel computing
+# Parallel value iteration
 
-One problem runs through these labs:
+The problem here is similar to:
 
-> **Find the cheapest path from every cell of a map to one target.**
+https://www.mathworks.com/matlabcentral/fileexchange/39034-finding-an-optimal-path-on-the-terrain
 
-Value iteration does this for all cells at once. It does not need a start cell. When it is
-finished, you can stand anywhere on the map and just follow the arrows. `T` is the target, and
-dark squares are obstacles:
+However, instead of having a terrain map where the costs correspond to the terrain heights, we now have a binary map where the cost value describes the obstacle existence. 
 
-![Best move of every cell on a small map](images/small_map.png)
+**The problem: find the cheapest path from every position in the map to one target.** Value iteration does this for all positions at once, so it does not need a start position. When it is finished, you can start anywhere and follow the best move of each position to the target. The colored lines in the pictures below are only three examples.
 
-To get there, each cell asks its neighbours again and again: *how expensive is it from you?*
-We stop when nothing changes. (Lab 2 and Lab 3b use other, smaller problems.)
+**The main objective here is to parallelize the value iteration algorithm by using different frameworks/methods.**
 
-| Lab | Topic | Folder | You edit |
-|---|---|---|---|
-| 1 | Tools: Python, NumPy, Numba, threads | `lab1_tools` | `sweeps.py` |
-| 2 | Race conditions, locks, deadlock | `lab2_race` | `counter.py` |
-| 3a | Load balancing, when the work is known | `lab3a_triangle` | `partition.py` |
-| 3b | Load balancing, when the work is unknown | `lab3b_mandelbrot` | `schedule.py` |
-| 4 | MPI: communication between processes | `lab4_mpi` | `halo.py` |
-| 5 | GPU: value iteration as min-pooling | `lab5_gpu` | `minpool.py` |
+Implemented frameworks so far:
 
-Do the labs in this order.
+- Vanilla: no parallelization
+- Vectorized: state-and-input flattening to eliminate nested-for, this process only relies on NumPy 
+- Cython: nested parallel-for with OpenMP and Cython
+- Numba: nested parallel-for with Numba
+- Python multiprocessing: multiprocessing is applied to the outer-most loop, the remaining nested-loop is accelerated by using Numba
+- MPI: MPI is applied to the outer-most loop, the remaining nested-loop is accelerated by using Numba
+- CuPy: the vectorized version, moved to an NVIDIA GPU
 
-## Setup
+### Libraries to install
 
-Keep the `labs` folder next to the `maps` folder of the repository.
+All versions need these:
 
 ```
-pip install -r labs/requirements.txt
-cd labs/lab1_tools
-python run.py
+pip install numpy matplotlib pillow
 ```
 
-`run.py` checks your answers and measures the time. You never need to edit it.
-Parts that you have not written yet are shown as "not done yet".
+Some versions need more:
 
-Labs 1 and 3a save a small map with arrows, `arrows.png`. In Labs 1, 4 and 5, a correct result is also drawn as a picture, `path.png`, in the folder
-of the lab. In Lab 1 the picture appears even before you start, because the plain Python
-version is given. Lab 3b saves `mandelbrot.png`.
-
-`common/course_helpers.py` loads the maps, checks the results and draws the paths. All
-labs use it, so always keep the whole `labs` folder together. Your editor may mark `import course_helpers` as an error. You can ignore that.
-
-## What to submit
-
-1. Your edited file.
-2. A report of at most two pages: the output of `run.py`, your computer's
-   processor and number of cores, and your answers to the questions.
-
-## Marks
-
-| Part | Marks |
+| Folder | Also install |
 |---|---|
-| Correct results | 40 |
-| Careful measurement (repeats, warm-up, computer described) | 25 |
-| Explanation | 35 |
+| `0_fundamental` | nothing, `pillow` is not needed |
+| `0_vanilla`, `1_vectorized` | nothing |
+| `2_cythonized` | `pip install cython setuptools`, and a C compiler |
+| `3_numba`, `4_multiprocess` | `pip install numba` |
+| `5_mpi4py` | `pip install numba mpi4py`, and an MPI library such as MPICH, Open MPI or Microsoft MPI |
+| `6_cupy` | see [6_cupy/README.md](./6_cupy/README.md) |
 
-**There are no marks for a high speedup.** A slow result with a good
-explanation earns more than a fast result without one.
+Run the demos from the root folder of this repository, for example:
 
-## Rules for honest timing
+```
+python ./3_numba/demo1.py
+```
 
-- Close other programs, and plug in your laptop.
-- Never include compilation in the measured time. `run.py` does a warm-up run.
-- Repeat, and compare the runs. If they differ a lot, say so in your report.
-- Compare a parallel program with the best serial program, not with slow Python.
+In a notebook, restart the session before running a demo from another folder. Every folder has its own `path_planner.py`, and the notebook keeps using the first one that it loaded.
+
+### For the Cython version:
+
+To compile the path_planner.pyx file: 
+
+```
+python setup.py build_ext --inplace
+```
+
+For Windows, open `setup.py` and simply replace `-fopenmp` with `/openmp`.
+
+### For the MPI version:
+
+Run the demo file by using the `mpiexec` command, for example:
+
+```
+mpiexec -n 2 python ./5_mpi4py/demo1.py
+```
+
+where ``-n 2`` represents the number of CPU cores.
+
+
+### For the CuPy version:
+
+This version needs an NVIDIA GPU, or Google Colab with a GPU runtime. See [6_cupy/README.md](./6_cupy/README.md).
+
+### Map files
+
+* Fundamental path-fiding-on-map problem can be found here: https://github.com/auralius/parallel-value-iteration/tree/main/0_fundamental
+
+![](https://github.com/auralius/parallel-value-iteration/blob/main/0_fundamental/result.png)
+
+
+* The binary occupacy maps are the PNG files located in `maps/` directory. Maps file are taken from https://imr.ciirc.cvut.cz/planning/maps.xml.
+ 
+
+![](https://github.com/auralius/binary_terrain_value_iteration/blob/paper/result1.png?raw=true)
+
+![](https://github.com/auralius/binary_terrain_value_iteration/blob/paper/result2.png?raw=true)
+
+![](https://github.com/auralius/binary_terrain_value_iteration/blob/paper/result3.png?raw=true)
+
+
+

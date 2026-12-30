@@ -44,6 +44,9 @@ def sweep_numba_serial(J, T, J_new):
 def sweep_numba_parallel(J, T, J_new):
     """TODO 3: like TODO 2, but the rows are shared among threads.
 
-    Hint: @njit(parallel=True), and prange for ONE of the loops. Which one?
+    Hint 1: @njit(parallel=True), and prange for ONE of the loops. Which one?
+    Hint 2: compare it on 1 thread with your serial version. If it is much slower,
+    move the work for one row into its own @njit function, and call that function
+    in the prange loop. Numba then compiles it better.
     """
     raise NotImplementedError

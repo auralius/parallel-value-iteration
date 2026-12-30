@@ -25,6 +25,16 @@ mpiexec -n 2 python run.py
 mpiexec -n 4 python run.py
 ```
 
+**If `-n 4` does not start**, and you see "not enough slots" or `alloc-error`, your
+computer has fewer than 4 cores, and Open MPI refuses to start more processes than cores.
+Allow it with:
+
+```
+mpiexec --oversubscribe -n 4 python run.py
+```
+
+The processes then share the cores, so 4 processes can be slower than 2.
+
 If the program hangs, stop it with Ctrl+C. One process is probably waiting for a
 message that nobody sent.
 
